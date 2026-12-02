@@ -22,6 +22,7 @@ datasets/
 dataset/
 *.csv
 !results/split_acn.csv
+!results/seeds/**/*.csv
 *.parquet
 *.pkl
 *.pickle
