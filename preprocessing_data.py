@@ -97,7 +97,7 @@ def build_features(df):
 
     # Strip the trailing person number to get each field's base name.
     # Ex: "Person HumanFactors / Fatigue 2" -> "Person HumanFactors / Fatigue"
-    base = {c: re.sub(r"\s+\d+$", "", c) for c in cols}
+    base = {c: c if c.startswith("Time") else re.sub(r"\s+\d+$", "", c) for c in cols}
 
     feats = {}
 
@@ -125,6 +125,30 @@ def build_features(df):
 # The answers: one 0/1 column per event type (1 = event happened, 0 = not).
 def make_labels(df):
     return pd.DataFrame({k: df[v].notna().astype(int) for k, v in TARGETS.items()})
+
+
+# Placeholder notes that are not a real narrative, e.g. "[Person 2 added to supplement the record.]"
+NARRATIVE_PLACEHOLDER = re.compile(
+    r"\[?(?:(?:second|third) person|person \d+)(?: reference)? added to supplement the records?\.?\]?\.?", re.I)
+
+
+# One clean text per report
+def report_text(df, kind):
+    #   kind="Narrative": the reporters' own accounts (placeholder notes removed)
+    #   kind="Callback":  the analysts' follow-up interviews ("Unable to contact..." removed)
+    #   kind="Synopsis":  the analyst's short summary
+
+    if kind == "Synopsis":
+        return df["Synopsis"].astype("string").fillna("").str.strip()
+
+    cols = [c for c in df.columns if c.startswith(f"Person {kind} / ")]
+    parts = df[cols].astype("string").fillna("").apply(lambda s: s.str.strip())
+    if kind == "Narrative":
+        parts = parts.apply(lambda s: s.mask(s.str.fullmatch(NARRATIVE_PLACEHOLDER, na=False), ""))
+    if kind == "Callback":
+        parts = parts.apply(lambda s: s.mask(s.str.lower().str.startswith("unable to contact"), ""))
+
+    return parts.apply(lambda row: " ".join(t for t in row if t), axis=1)
 
 # All of a report's narratives joined into one text.
 # Only used to keep duplicate reports together when splitting.
