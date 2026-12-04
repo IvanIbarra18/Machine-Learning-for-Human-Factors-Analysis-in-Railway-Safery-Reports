@@ -10,12 +10,14 @@
 # On the callback subset (reports that have a real narrative AND a follow-up interview):
 # Structured, Structured + Narrative, Structured + Narrative + Callback
 
-# Saves results/rq2_per_label.csv.
+# Saves results/rq2_per_label.csv (one row per seed, setting, model and event).
 
 # One model, quick test:
 # python scripts/run_text.py --models LogReg
 # python scripts/run_text.py --models RandomForest
 # python scripts/run_text.py --models XGBoost
+# Three training seeds (the split stays the same):
+# python scripts/run_text.py --seeds 42 43 44
 
 import argparse
 import os
@@ -35,7 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from preprocessing_data import (NOTEBOOK_DIR, ROOT, build_features,  # noqa: E402  # isort: skip
                                 make_labels, make_split, narrative_text, report_text)
-from run_baselines import MODELS, evaluate  # noqa: E402  # isort: skip
+from run_baselines import MODELS, SEED, evaluate  # noqa: E402  # isort: skip
 
 
 # Turn text into word scores. Fit only on the training reports.
@@ -61,6 +63,8 @@ def combine(X_struct, text_blocks, model):
 def main():
     ap = argparse.ArgumentParser(description="RQ2: coded fields vs coded fields + report text")
     ap.add_argument("--models", nargs="+", choices=MODELS, default=["LogReg", "XGBoost"])
+    ap.add_argument("--seeds", nargs="+", type=int, default=[SEED],
+                    help="Training seeds, e.g. --seeds 42 43 44. The split always uses seed 42.")
     a = ap.parse_args()
 
     raw = (NOTEBOOK_DIR / os.getenv("DATA_PATH")).resolve()
@@ -102,17 +106,31 @@ def main():
         ("Callback subset", "Structured + Narrative + Callback", [T_narr, T_cb], (tr_cb, va_cb, te_cb)),
     ]
 
+    # Every setting and model, once per training seed.
     results = []
-    for subset, setting, blocks, (r_tr, r_va, r_te) in runs:
-        for name in a.models:
-            start = time.time()
-            M = combine(X, blocks, name)
-            r = evaluate(name, Y, M, r_tr, r_va, r_te)
-            r["setting"] = setting
-            r.insert(0, "subset", subset)
-            results.append(r)
-            print(f"{subset:15s} {setting:34s} {name:8s} average F1 {r.f1.mean():.3f}   "
-                  f"mean AP {r.ap.mean():.3f}   ({time.time() - start:.0f}s)")
+    for seed in a.seeds:
+        for subset, setting, blocks, (r_tr, r_va, r_te) in runs:
+            for name in a.models:
+                start = time.time()
+                M = combine(X, blocks, name)
+                r = evaluate(name, Y, M, r_tr, r_va, r_te, seed)
+                r["setting"] = setting
+                r.insert(0, "subset", subset)
+                results.append(r)
+                print(f"seed {seed}  {subset:15s} {setting:34s} {name:8s} average F1 {r.f1.mean():.3f}   "
+                      f"mean AP {r.ap.mean():.3f}   ({time.time() - start:.0f}s)")
+
+    # Average over the seeds.
+    if len(a.seeds) > 1:
+        all_runs = pd.concat(results, ignore_index=True)
+        per_seed = all_runs.groupby(["subset", "setting", "model", "seed"], sort=False)[["f1", "ap"]].mean()
+        by_setting = per_seed.groupby(level=["subset", "setting", "model"], sort=False)
+        mean, sd = by_setting.mean(), by_setting.std(ddof=0)
+        print("\nAverage over seeds " + ", ".join(map(str, a.seeds)) + " (mean +/- SD):")
+        for (subset, setting, name), m in mean.iterrows():
+            s = sd.loc[(subset, setting, name)]
+            print(f"{subset:15s} {setting:34s} {name:8s} average F1 {m.f1:.3f} +/- {s.f1:.3f}   "
+                  f"mean AP {m.ap:.3f} +/- {s.ap:.3f}")
 
     out = ROOT / "results" / "rq2_per_label.csv"
     out.parent.mkdir(exist_ok=True)
