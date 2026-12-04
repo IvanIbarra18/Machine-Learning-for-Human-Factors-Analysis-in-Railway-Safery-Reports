@@ -366,7 +366,318 @@ window.SITE_DATA = {
    "clear_winner": false,
    "test_reports": 1540
   },
-  "rq2": null
+  "rq2": {
+   "model": "XGBoost",
+   "table": [
+    {
+     "subset": "All reports",
+     "setting": "Structured",
+     "model": "Logistic Regression",
+     "n_test": 1540,
+     "macro_f1": 0.629,
+     "map": 0.634
+    },
+    {
+     "subset": "All reports",
+     "setting": "Structured",
+     "model": "XGBoost",
+     "n_test": 1540,
+     "macro_f1": 0.627,
+     "map": 0.657
+    },
+    {
+     "subset": "All reports",
+     "setting": "Structured + Narrative",
+     "model": "Logistic Regression",
+     "n_test": 1540,
+     "macro_f1": 0.798,
+     "map": 0.862
+    },
+    {
+     "subset": "All reports",
+     "setting": "Structured + Narrative",
+     "model": "XGBoost",
+     "n_test": 1540,
+     "macro_f1": 0.82,
+     "map": 0.885
+    },
+    {
+     "subset": "All reports",
+     "setting": "Structured + Synopsis",
+     "model": "Logistic Regression",
+     "n_test": 1540,
+     "macro_f1": 0.831,
+     "map": 0.886
+    },
+    {
+     "subset": "All reports",
+     "setting": "Structured + Synopsis",
+     "model": "XGBoost",
+     "n_test": 1540,
+     "macro_f1": 0.838,
+     "map": 0.891
+    },
+    {
+     "subset": "Callback subset",
+     "setting": "Structured",
+     "model": "Logistic Regression",
+     "n_test": 732,
+     "macro_f1": 0.61,
+     "map": 0.62
+    },
+    {
+     "subset": "Callback subset",
+     "setting": "Structured",
+     "model": "XGBoost",
+     "n_test": 732,
+     "macro_f1": 0.601,
+     "map": 0.626
+    },
+    {
+     "subset": "Callback subset",
+     "setting": "Structured + Narrative",
+     "model": "Logistic Regression",
+     "n_test": 732,
+     "macro_f1": 0.763,
+     "map": 0.829
+    },
+    {
+     "subset": "Callback subset",
+     "setting": "Structured + Narrative",
+     "model": "XGBoost",
+     "n_test": 732,
+     "macro_f1": 0.816,
+     "map": 0.865
+    },
+    {
+     "subset": "Callback subset",
+     "setting": "Structured + Narrative + Callback",
+     "model": "Logistic Regression",
+     "n_test": 732,
+     "macro_f1": 0.812,
+     "map": 0.859
+    },
+    {
+     "subset": "Callback subset",
+     "setting": "Structured + Narrative + Callback",
+     "model": "XGBoost",
+     "n_test": 732,
+     "macro_f1": 0.838,
+     "map": 0.895
+    }
+   ],
+   "per_category": [
+    {
+     "name": "Station operations",
+     "structured": 0.888,
+     "narrative": 0.934,
+     "fusion": 0.94
+    },
+    {
+     "name": "Speed: max authorized",
+     "structured": 0.584,
+     "narrative": 0.785,
+     "fusion": 0.81
+    },
+    {
+     "name": "Emergency / penalty brake",
+     "structured": 0.545,
+     "narrative": 0.879,
+     "fusion": 0.888
+    },
+    {
+     "name": "Mechanical, less severe",
+     "structured": 0.624,
+     "narrative": 0.697,
+     "fusion": 0.738
+    },
+    {
+     "name": "Signal: on-board control",
+     "structured": 0.61,
+     "narrative": 0.761,
+     "fusion": 0.767
+    },
+    {
+     "name": "Speed: temporary restriction",
+     "structured": 0.509,
+     "narrative": 0.86,
+     "fusion": 0.873
+    }
+   ],
+   "macro_structured": 0.63,
+   "macro_narrative": 0.82,
+   "macro_fusion": 0.836
+  },
+  "rq3": {
+   "groups": [
+    {
+     "name": "Operations",
+     "fields": 101,
+     "ap_drop": 0.267
+    },
+    {
+     "name": "Human factors",
+     "fields": 12,
+     "ap_drop": 0.153
+    },
+    {
+     "name": "Personnel",
+     "fields": 102,
+     "ap_drop": 0.098
+    },
+    {
+     "name": "Environment",
+     "fields": 34,
+     "ap_drop": 0.007
+    }
+   ],
+   "top_fields": [
+    {
+     "name": "Human factors: human–machine interface",
+     "group": "Human factors",
+     "ap_drop": 0.086
+    },
+    {
+     "name": "Human factors: troubleshooting",
+     "group": "Human factors",
+     "ap_drop": 0.039
+    },
+    {
+     "name": "Location: passenger station",
+     "group": "Operations",
+     "ap_drop": 0.037
+    },
+    {
+     "name": "Location: road crossing",
+     "group": "Operations",
+     "ap_drop": 0.03
+    },
+    {
+     "name": "Rules in effect: positive train control",
+     "group": "Operations",
+     "ap_drop": 0.021
+    },
+    {
+     "name": "Train activity: enroute",
+     "group": "Operations",
+     "ap_drop": 0.02
+    },
+    {
+     "name": "Equipment: number of cars",
+     "group": "Operations",
+     "ap_drop": 0.018
+    },
+    {
+     "name": "Train activity: passenger boarding / disembarking",
+     "group": "Operations",
+     "ap_drop": 0.014
+    },
+    {
+     "name": "Equipment: control stand type",
+     "group": "Operations",
+     "ap_drop": 0.011
+    },
+    {
+     "name": "Location of person: station platform",
+     "group": "Personnel",
+     "ap_drop": 0.008
+    }
+   ],
+   "top_per_event": [
+    {
+     "name": "Station operations",
+     "field": "Location: passenger station",
+     "ap_drop": 0.044
+    },
+    {
+     "name": "Speed: max authorized",
+     "field": "Location: passenger station",
+     "ap_drop": 0.076
+    },
+    {
+     "name": "Emergency / penalty brake",
+     "field": "Rules in effect: positive train control",
+     "ap_drop": 0.051
+    },
+    {
+     "name": "Mechanical, less severe",
+     "field": "Human factors: human–machine interface",
+     "ap_drop": 0.234
+    },
+    {
+     "name": "Signal: on-board control",
+     "field": "Human factors: human–machine interface",
+     "ap_drop": 0.282
+    },
+    {
+     "name": "Speed: temporary restriction",
+     "field": "Train activity: enroute",
+     "ap_drop": 0.065
+    }
+   ]
+  },
+  "neural": [
+   {
+    "model": "FT-Transformer",
+    "inputs": "Coded fields",
+    "seeds": 1,
+    "macro_f1": 0.629,
+    "map": 0.647,
+    "f1_by_event": {
+     "Station operations": 0.895,
+     "Speed: max authorized": 0.599,
+     "Emergency / penalty brake": 0.546,
+     "Mechanical, less severe": 0.619,
+     "Signal: on-board control": 0.596,
+     "Speed: temporary restriction": 0.52
+    }
+   },
+   {
+    "model": "BERT",
+    "inputs": "Narrative",
+    "seeds": 1,
+    "macro_f1": 0.836,
+    "map": 0.892,
+    "f1_by_event": {
+     "Station operations": 0.941,
+     "Speed: max authorized": 0.817,
+     "Emergency / penalty brake": 0.884,
+     "Mechanical, less severe": 0.712,
+     "Signal: on-board control": 0.785,
+     "Speed: temporary restriction": 0.877
+    }
+   },
+   {
+    "model": "FT-Transformer + BERT",
+    "inputs": "Coded fields + narrative",
+    "seeds": 1,
+    "macro_f1": 0.836,
+    "map": 0.894,
+    "f1_by_event": {
+     "Station operations": 0.94,
+     "Speed: max authorized": 0.81,
+     "Emergency / penalty brake": 0.888,
+     "Mechanical, less severe": 0.738,
+     "Signal: on-board control": 0.767,
+     "Speed: temporary restriction": 0.873
+    }
+   },
+   {
+    "model": "FT-Transformer + BERT (cross-attention)",
+    "inputs": "Coded fields + narrative",
+    "seeds": 1,
+    "macro_f1": 0.837,
+    "map": 0.89,
+    "f1_by_event": {
+     "Station operations": 0.94,
+     "Speed: max authorized": 0.818,
+     "Emergency / penalty brake": 0.877,
+     "Mechanical, less severe": 0.739,
+     "Signal: on-board control": 0.779,
+     "Speed: temporary restriction": 0.87
+    }
+   }
+  ]
  },
  "progress": {
   "title": "Machine Learning for Human Factors Analysis in Railway Safety Reports",

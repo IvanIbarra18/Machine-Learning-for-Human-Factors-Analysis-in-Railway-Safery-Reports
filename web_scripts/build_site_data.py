@@ -1,7 +1,6 @@
 import json
 import os
 import re
-from datetime import date
 from pathlib import Path
 
 import pandas as pd
@@ -10,7 +9,20 @@ from dotenv import find_dotenv, load_dotenv
 ROOT = Path(__file__).resolve().parent.parent
 NOTEBOOK_DIR = ROOT / "src"
 SITE_DIR = ROOT / "website"
-RESULTS_CSV = ROOT / "results" / "results_per_label.csv"
+RESULTS = ROOT / "results"
+RQ1_DIRS = RESULTS / "tabular_only"                               # RQ1: scripts/run_baselines.py (baselines*/seed_42.csv)
+OLD_RQ1_CSV = RESULTS / "results_per_label.csv"                   # RQ1, older run_baselines.py
+RQ2_CSV = RESULTS / "rq2_per_label.csv"                           # RQ2: scripts/run_text.py
+RQ3_CSV = RESULTS / "rq3_importance" / "importance.csv"           # RQ3: scripts/run_importance.py
+SEEDS_DIR = RESULTS / "seeds"                                     # neural networks: the four notebooks
+
+# The neural network experiments: folder in results/seeds/ -> (name on the website, inputs).
+NEURAL = {
+    "tabular_only": ("FT-Transformer", "Coded fields"),
+    "text_only": ("BERT", "Narrative"),
+    "fusion_frozen": ("FT-Transformer + BERT", "Coded fields + narrative"),
+    "fusion_cross_attention": ("FT-Transformer + BERT (cross-attention)", "Coded fields + narrative"),
+}
 PROCESSED_DIR = ROOT / "datasets" / "processed" / "A"
 
 # Load the .env file.
@@ -175,30 +187,110 @@ def rq1_stats(r):
             "best_f1": best["macro_f1"], "best_map": best["map"], "clear_winner": bool(clear_winner),
             "test_reports": int(s["n_test"].iloc[0]) if "n_test" in s else None}
 
-# RQ2 results: coded fields only vs. coded fields + narrative, for one model (XGBoost if there).
-# Returns nothing until RQ2 has been run, so the website hides that section for now.
-def rq2_stats(r):
-    b_all = r[r["setting"] == "Structured + Narrative"]
-    if b_all.empty:
-        return None
-    model = "XGBoost" if "XGBoost" in set(b_all["model"]) else b_all["model"].iloc[0]
-    a = r[(r.setting == "Structured") & (r.model == model)].set_index("label")["f1"]
-    b = b_all[b_all.model == model].set_index("label")["f1"]
-    if a.empty:
-        return None
-    rows = [{"name": RESULT_LABELS.get(k, k), "structured": round(float(a[k]), 3),
-             "narrative": round(float(b[k]), 3)} for k in a.index if k in b.index]
-    return {"model": MODEL_NAMES.get(model, model), "macro_structured": round(float(a.mean()), 2),
-            "macro_narrative": round(float(b.mean()), 2), "per_category": _order(rows)}
+# Average F1 and AP over the six event types.
+def _avg(rows):
+    return {"macro_f1": round(float(rows["f1"].mean()), 3), "map": round(float(rows["ap"].mean()), 3)}
 
 
-# Read the model results (from run_baselines.py) and get the RQ1 and RQ2 numbers.
-# If there's no results file yet, the website shows "results coming soon".
+# One model's F1 for each event type, by website name.
+def _f1_by_event(rows):
+    return {RESULT_LABELS.get(r.label, r.label): round(float(r.f1), 3) for r in rows.itertuples()}
+
+
+# Neural network results: the seed CSVs the four notebooks save (in git).
+# With several seeds, their scores are averaged.
+def neural_stats():
+    out = []
+    for folder, (name, inputs) in NEURAL.items():
+        files = sorted((SEEDS_DIR / folder).glob("seed_*.csv"))
+        if not files:
+            continue
+        r = pd.concat([pd.read_csv(f) for f in files])
+        per_event = r.groupby("label", sort=False)[["f1", "ap"]].mean().reset_index()
+        out.append({"model": name, "inputs": inputs, "seeds": len(files), **_avg(per_event),
+                    "f1_by_event": _f1_by_event(per_event)})
+    return out or None
+
+
+# RQ2 results (scripts/run_text.py): coded fields only vs. coded fields + report text.
+# Returns nothing until RQ2 has been run, so the website hides that section.
+def rq2_stats(neural):
+    if not RQ2_CSV.is_file():
+        return None
+    r = pd.read_csv(RQ2_CSV)
+
+    # Average scores for each setting and model, on all reports and on the callback subset.
+    table = [{"subset": subset, "setting": setting, "model": MODEL_NAMES.get(model, model),
+              "n_test": int(g["n_test"].iloc[0]), **_avg(g)}
+             for (subset, setting, model), g in r.groupby(["subset", "setting", "model"], sort=False)]
+
+    # F1 per event type for the dot chart: XGBoost on coded fields, XGBoost + narrative,
+    # and the FT-Transformer + BERT fusion model if it has been run.
+    a = r[r.subset == "All reports"]
+    model = "XGBoost" if "XGBoost" in set(a["model"]) else a["model"].iloc[0]
+    structured = _f1_by_event(a[(a.setting == "Structured") & (a.model == model)])
+    narrative = _f1_by_event(a[(a.setting == "Structured + Narrative") & (a.model == model)])
+    fusion = next((m for m in neural or [] if m["model"] == "FT-Transformer + BERT"), None)
+    rows = [{"name": k, "structured": v, "narrative": narrative.get(k),
+             "fusion": fusion["f1_by_event"].get(k) if fusion else None} for k, v in structured.items()]
+    return {"model": MODEL_NAMES.get(model, model), "table": table, "per_category": _order(rows),
+            "macro_structured": round(sum(structured.values()) / len(structured), 2),
+            "macro_narrative": round(sum(narrative.values()) / len(narrative), 2),
+            "macro_fusion": fusion["macro_f1"] if fusion else None}
+
+
+# RQ3 results (scripts/run_importance.py): how much test AP drops when fields are shuffled.
+def rq3_stats():
+    if not RQ3_CSV.is_file():
+        return None
+    r = pd.read_csv(RQ3_CSV)
+    avg = r[r.label == "Average"]
+    groups = avg[avg.level == "group"].sort_values("ap_drop", ascending=False)
+    fields = avg[avg.level == "field"].sort_values("ap_drop", ascending=False).head(10)
+
+    # The most important field for each event type.
+    per_event = r[(r.level == "field") & (r.label != "Average")]
+    top = per_event.loc[per_event.groupby("label").ap_drop.idxmax()]
+
+    return {"groups": [{"name": g.name, "fields": int(g.n_features), "ap_drop": round(float(g.ap_drop), 3)}
+                       for g in groups.itertuples()],
+            "top_fields": [{"name": nice_field(f.name), "group": f.group, "ap_drop": round(float(f.ap_drop), 3)}
+                           for f in fields.itertuples()],
+            "top_per_event": _order([{"name": RESULT_LABELS.get(t.label, t.label), "field": nice_field(t.name),
+                                      "ap_drop": round(float(t.ap_drop), 3)} for t in top.itertuples()])}
+
+
+# A readable name for a coded field, e.g.
+# "Train / Equipment Location / Passenger Station" -> "Location: passenger station"
+# "Person HumanFactors / Human - Machine Interface" -> "Human factors: human–machine interface"
+def nice_field(name):
+    parts = name.split(" / ")
+    if parts[0] == "Train" and len(parts) > 2:
+        question, answer = parts[1].replace("Equipment ", ""), " / ".join(parts[2:])
+    else:
+        question, answer = parts[0].split(" ", 1)[-1], " / ".join(parts[1:])
+    question = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", question).capitalize()
+    answer = answer.replace(" - ", "–").lower() if answer[:1].isupper() and not answer.isupper() else answer
+    return f"{question}: {answer}" if answer else question
+
+
+# The newest RQ1 results that have all three models.
+# run_baselines.py never overwrites, so a new run goes to baselines_2/, baselines_3/, ...
+def rq1_results_file():
+    runs = sorted(RQ1_DIRS.glob("baselines*/seed_*.csv"), key=lambda f: f.stat().st_mtime, reverse=True)
+    for f in runs:
+        if set(MODEL_NAMES) <= set(pd.read_csv(f, usecols=["model"])["model"]):
+            return f
+    return OLD_RQ1_CSV
+
+
+# Read every model result that exists. Each part is None until its script has been run,
+# and the website hides the parts that are missing.
 def result_stats():
-    if not RESULTS_CSV.is_file():
-        return None
-    r = pd.read_csv(RESULTS_CSV)
-    out = {"rq1": rq1_stats(r), "rq2": rq2_stats(r)}
+    rq1_file = rq1_results_file()
+    neural = neural_stats()
+    out = {"rq1": rq1_stats(pd.read_csv(rq1_file)) if rq1_file.is_file() else None,
+           "rq2": rq2_stats(neural), "rq3": rq3_stats(), "neural": neural}
     return out if any(out.values()) else None
 
 # Only run this part when you run the file directly.
@@ -208,7 +300,7 @@ if __name__ == "__main__":
     df = pd.read_csv(RAW, low_memory=False)
     df.columns = [" ".join(str(c).split()) for c in df.columns]
 
-    # Put everything together: today's date, data counts, split sizes, model results,
+    # Put everything together: data counts, split sizes, model results,
     # and the milestones from progress.json.
     progress = json.loads((SITE_DIR / "progress.json").read_text(encoding="utf-8"))
     slides = progress.get("slides")
