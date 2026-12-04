@@ -60,7 +60,10 @@ It writes `datasets/processed/A/A_{training,validation,test}.csv`: 249 features 
 - The test set is scored once: precision, recall, F1 and AP per event. "Average F1" is the mean of
   the six per-event F1 scores.
  
-The test set has 1,540 reports. Differences of about 0.01–0.02 between models are within noise.
+Every model was trained with seeds 42, 43 and 44 (the split always uses seed 42, so every seed is
+scored on the same 1,540 test reports). The tables show the mean ± SD over the three seeds;
+seed-to-seed variation is at most ±0.007 average F1. Differences of about 0.01–0.02 between models
+are within noise.
  
 
 ## RQ1: coded fields only
@@ -68,6 +71,7 @@ The test set has 1,540 reports. Differences of about 0.01–0.02 between models 
 ```powershell
 python scripts/run_baselines.py                   # LogReg, Random Forest, XGBoost; a few minutes
 python scripts/run_baselines.py --models LogReg   # quick test
+python scripts/run_baselines.py --seeds 42 43 44  # the three seeds used for the results below
 python train.py --dataset A                       # FT-Transformer (GPU recommended)
 python train.py --dataset A --seeds 42 43 44 45 46
 ```
@@ -84,10 +88,13 @@ probabilities are averaged. Results go to `results/tabular_only/`; checkpoints t
  
 | Model | Average F1 | Mean AP |
 | --- | ---: | ---: |
-| Logistic Regression | 0.629 | 0.634 |
-| Random Forest | 0.615 | 0.649 |
-| XGBoost | 0.627 | 0.657 |
-| FT-Transformer (5-seed average) | 0.643 | 0.667 |
+| Logistic Regression | 0.629 ± 0.000 | 0.634 ± 0.000 |
+| Random Forest | 0.624 ± 0.007 | 0.651 ± 0.001 |
+| XGBoost | 0.631 ± 0.004 | 0.655 ± 0.002 |
+| FT-Transformer (notebook) | 0.631 ± 0.004 | 0.645 ± 0.003 |
+
+Logistic Regression has no randomness, so its three seeds are identical. `train.py`'s
+FT-Transformer (five seeds, probabilities averaged) reaches 0.643 / 0.667.
  
 All models score about the same, so the limit is the information in the coded fields, not the
 model. Station Operations is easy (F1 ≈ 0.89); temporary speed restrictions are hardest (≈ 0.53).
@@ -103,17 +110,22 @@ features from the report text (fit on the training reports only).
 ```powershell
 python scripts/run_text.py                  # LogReg + XGBoost, about 45 minutes on CPU
 python scripts/run_text.py --models LogReg  # quick test, under a minute
+python scripts/run_text.py --seeds 42 43 44 # the three seeds used for the results below
 ```
+
+On Cradle, set `export OMP_NUM_THREADS=<cpus-per-task>` first; otherwise XGBoost starts more
+threads than the job has CPUs and runs much slower.
  
 Results are saved to `results/rq2_per_label.csv`.
  
 | Inputs | LogReg F1 / AP | XGBoost F1 / AP |
 | --- | ---: | ---: |
-| Structured (RQ1) | 0.629 / 0.634 | 0.627 / 0.657 |
-| Structured + Narrative | 0.798 / 0.862 | 0.820 / 0.885 |
-| Structured + Synopsis (upper bound) | 0.831 / 0.886 | 0.838 / 0.891 |
-| Callback subset: Structured + Narrative | 0.763 / 0.829 | 0.816 / 0.865 |
-| Callback subset: + Callback | 0.812 / 0.859 | 0.838 / 0.895 |
+| Structured (RQ1) | 0.629 / 0.634 | 0.631 ± 0.004 / 0.655 ± 0.002 |
+| Structured + Narrative | 0.798 / 0.862 | 0.823 ± 0.003 / 0.886 ± 0.002 |
+| Structured + Synopsis (upper bound) | 0.831 / 0.886 | 0.833 ± 0.004 / 0.891 ± 0.001 |
+| Callback subset: Structured | 0.610 / 0.620 | 0.604 ± 0.003 / 0.628 ± 0.002 |
+| Callback subset: Structured + Narrative | 0.763 / 0.829 | 0.815 ± 0.002 / 0.866 ± 0.002 |
+| Callback subset: + Callback | 0.812 / 0.859 | 0.838 ± 0.004 / 0.896 ± 0.001 |
  
 The callback subset is the 4,698 reports with a real narrative and a follow-up interview (732 test).
 The synopsis and callbacks are written by NASA analysts and often name the event, so they are an
@@ -132,19 +144,28 @@ writes its test scores to `results/seeds/<experiment>/seed_<seed>.csv` plus a `s
 | `notebooks/fusion_cross_attention.ipynb` | Same, but BERT's CLS first attends to the FT-Transformer's field tokens (8 heads) |
  
 Set `TRAIN_SEED` and `GPU` in the first cells. Fusion needs the FT-Transformer and BERT
-checkpoints of the same seed.
+checkpoints of the same seed. To run all four for several seeds in one go (skipping notebooks that
+already have results for a seed):
+
+```bash
+bash scripts/run_neural_seeds.sh 43 44
+BATCH_SIZE=4 ACCUMULATE=4 bash scripts/run_neural_seeds.sh 43 44   # GPUs with ~6 GB
+```
+
+Seeds 43 and 44 were run on a 6 GB laptop GPU with BERT batch 4 × 4 accumulation steps, the same
+16 reports per update as seed 42's batch 16.
  
-| Model (seed 42) | Inputs | Average F1 | Mean AP |
+| Model | Inputs | Average F1 | Mean AP |
 | --- | --- | ---: | ---: |
-| XGBoost + TF-IDF | fields + narrative | 0.820 | 0.885 |
-| BERT | narrative | 0.836 | 0.892 |
-| Fusion (frozen) | fields + narrative | 0.836 | 0.894 |
-| Cross-attention fusion (frozen) | fields + narrative | 0.837 | 0.890 |
+| XGBoost + TF-IDF | fields + narrative | 0.823 ± 0.003 | 0.886 ± 0.002 |
+| BERT | narrative | 0.832 ± 0.003 | 0.888 ± 0.004 |
+| Fusion (frozen) | fields + narrative | 0.835 ± 0.002 | 0.890 ± 0.003 |
+| Cross-attention fusion (frozen) | fields + narrative | 0.837 ± 0.002 | 0.885 ± 0.004 |
  
 Adding the narrative raises average F1 from about 0.63 to 0.82–0.84. The biggest gains are on the
-events that were hardest from the coded fields (temporary speed restriction 0.51 → 0.86–0.88,
-emergency/penalty brake 0.55 → 0.88). Once the narrative is used, adding the coded fields
-changes the scores by less than the noise.
+events that were hardest from the coded fields (temporary speed restriction and emergency/penalty
+brake, from about 0.5 to about 0.87). Once the narrative is used, adding the coded fields to BERT
+adds only 0.003–0.005 average F1, about the size of the seed-to-seed variation.
  
 `scripts/compare_encoders.py` compares frozen `bert-base-uncased`, `distilbert-base-uncased` and
 `roberta-base` (mean token vectors + logistic regression, validation AP only) to choose the text
@@ -156,6 +177,7 @@ encoder. Results go to `results/encoder_comparison/`.
 ```powershell
 python scripts/run_importance.py               # about 1–2 minutes on CPU
 python scripts/run_importance.py --repeats 2   # quicker, a bit noisier
+python scripts/run_importance.py --seeds 42 43 44   # the three seeds used for the results below
 ```
 
 `scripts/run_importance.py` uses XGBoost (best mean AP in RQ1) with the same features, split,
@@ -166,19 +188,19 @@ test AP drops. A bigger drop means the model relies on it more. Results go to
 
 | Group | Fields | AP drop (average of the six events) |
 | --- | ---: | ---: |
-| Operations | 101 | 0.267 |
-| Human factors | 12 | 0.153 |
-| Personnel | 102 | 0.098 |
-| Environment (incl. time of day) | 34 | 0.007 |
+| Operations | 101 | 0.273 |
+| Human factors | 12 | 0.150 |
+| Personnel | 102 | 0.095 |
+| Environment (incl. time of day) | 34 | 0.008 |
 
 | Event | Most important field | AP drop |
 | --- | --- | ---: |
-| Station Ops | Location: Passenger Station | 0.044 |
-| Speed - MAS | Location: Passenger Station | 0.076 |
-| Emerg/Penalty Brake | RulesInEffect: Positive Train Control | 0.051 |
-| Mechanical (less) | HumanFactors: Human - Machine Interface | 0.234 |
-| Signal - OBCS | HumanFactors: Human - Machine Interface | 0.282 |
-| Speed - TSR | TrainActivity: Enroute | 0.065 |
+| Station Ops | Location: Passenger Station | 0.045 |
+| Speed - MAS | Location: Passenger Station | 0.074 |
+| Emerg/Penalty Brake | Location: Road Crossing | 0.055 |
+| Mechanical (less) | HumanFactors: Human - Machine Interface | 0.231 |
+| Signal - OBCS | HumanFactors: Human - Machine Interface | 0.278 |
+| Speed - TSR | TrainActivity: Enroute | 0.054 |
 
 Operations fields (where the train was and what it was doing) matter most overall. The human
 factors are only 12 fields but rank second, driven by "Human - Machine Interface" for the
@@ -194,7 +216,7 @@ results/
     baselines/                  LogReg, Random Forest, XGBoost (run_baselines.py)
     notebook/                   FT-Transformer from the notebook
   text_only/, fusion_frozen/, fusion_cross_attention/   summary.md of each experiment
-  seeds/<experiment>/seed_42.csv                       per-event test scores of each notebook run
+  seeds/<experiment>/seed_42.csv … seed_44.csv          per-event test scores of each notebook run
   rq2_per_label.csv             TF-IDF results (run_text.py; not in git)
   rq3_importance/               permutation importance (run_importance.py): summary.md + importance.csv
 ```
@@ -219,6 +241,7 @@ scripts/
   run_text.py           RQ2: coded fields + TF-IDF of the report text
   run_importance.py     RQ3: permutation importance of the coded fields
   compare_encoders.py   Frozen text encoder comparison
+  run_neural_seeds.sh   Runs the four neural notebooks for several seeds
 utilis/
   loss.py               Binary cross-entropy for six outputs (train.py --loss focal uses focal loss)
   metrics.py            Cutoff selection and test scoring shared by every model

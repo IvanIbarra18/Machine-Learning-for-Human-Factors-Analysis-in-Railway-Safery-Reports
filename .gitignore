@@ -50,3 +50,4 @@ tensorboard/
 .idea/
 .DS_Store
 Thumbs.db
+notebooks/run_*.ipynb
