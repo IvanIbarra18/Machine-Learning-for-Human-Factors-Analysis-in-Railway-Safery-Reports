@@ -1,0 +1,7 @@
+setting,model,label,params,threshold,precision,recall,f1,ap,n_test
+Structured + Text,Cross-attention (frozen),Station Ops,"FT-Transformer + bert-base-uncased frozen, cross-attention 8 heads, projection 256, seed 44, best epoch 8",0.27,0.9256410256410257,0.95,0.9376623376623376,0.984007515257295,1540
+Structured + Text,Cross-attention (frozen),Speed - MAS,"FT-Transformer + bert-base-uncased frozen, cross-attention 8 heads, projection 256, seed 44, best epoch 8",0.8,0.801980198019802,0.7967213114754098,0.7993421052631579,0.8240629718658136,1540
+Structured + Text,Cross-attention (frozen),Emerg/Penalty Brake,"FT-Transformer + bert-base-uncased frozen, cross-attention 8 heads, projection 256, seed 44, best epoch 8",0.46,0.8943396226415095,0.8618181818181818,0.8777777777777778,0.9241267264398102,1540
+Structured + Text,Cross-attention (frozen),Mechanical (less),"FT-Transformer + bert-base-uncased frozen, cross-attention 8 heads, projection 256, seed 44, best epoch 8",0.13999999999999999,0.6903914590747331,0.7791164658634538,0.7320754716981132,0.7957562347948068,1540
+Structured + Text,Cross-attention (frozen),Signal - OBCS,"FT-Transformer + bert-base-uncased frozen, cross-attention 8 heads, projection 256, seed 44, best epoch 8",0.15,0.7787234042553192,0.8472222222222222,0.811529933481153,0.8534299570207484,1540
+Structured + Text,Cross-attention (frozen),Speed - TSR,"FT-Transformer + bert-base-uncased frozen, cross-attention 8 heads, projection 256, seed 44, best epoch 8",0.6,0.9076923076923077,0.84688995215311,0.8762376237623762,0.9190989847093416,1540

@@ -1,0 +1,7 @@
+setting,model,label,params,threshold,precision,recall,f1,ap,n_test
+Structured + Text,Fusion (frozen),Station Ops,"FT-Transformer + bert-base-uncased frozen, projection 256, seed 44, best epoch 8",0.43000000000000005,0.9296875,0.9394736842105263,0.9345549738219895,0.9863465456786676,1540
+Structured + Text,Fusion (frozen),Speed - MAS,"FT-Transformer + bert-base-uncased frozen, projection 256, seed 44, best epoch 8",0.21,0.7492957746478873,0.8721311475409836,0.806060606060606,0.8658194117076675,1540
+Structured + Text,Fusion (frozen),Emerg/Penalty Brake,"FT-Transformer + bert-base-uncased frozen, projection 256, seed 44, best epoch 8",0.31,0.8905109489051095,0.8872727272727273,0.8888888888888888,0.938081699572079,1540
+Structured + Text,Fusion (frozen),Mechanical (less),"FT-Transformer + bert-base-uncased frozen, projection 256, seed 44, best epoch 8",0.21,0.6807017543859649,0.7791164658634538,0.7265917602996255,0.7971146439312045,1540
+Structured + Text,Fusion (frozen),Signal - OBCS,"FT-Transformer + bert-base-uncased frozen, projection 256, seed 44, best epoch 8",0.34,0.7456896551724138,0.8009259259259259,0.7723214285714286,0.8514659533270093,1540
+Structured + Text,Fusion (frozen),Speed - TSR,"FT-Transformer + bert-base-uncased frozen, projection 256, seed 44, best epoch 8",0.45,0.8809523809523809,0.8851674641148325,0.883054892601432,0.9045589549279275,1540
