@@ -97,7 +97,7 @@ def build_features(df):
 
     # Strip the trailing person number to get each field's base name.
     # Ex: "Person HumanFactors / Fatigue 2" -> "Person HumanFactors / Fatigue"
-    base = {c: re.sub(r"\s+\d+$", "", c) for c in cols}
+    base = {c: c if c.startswith("Time") else re.sub(r"\s+\d+$", "", c) for c in cols}
 
     feats = {}
 
