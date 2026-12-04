@@ -11,13 +11,16 @@
 #   subgroup  one question on the form, e.g. "Person HumanFactors" or "Train / Equipment Location"
 #   field     one coded field, e.g. "Person HumanFactors / Fatigue"
 
-# Saves results/rq3_importance/ (importance.csv and summary.md).
+# Saves results/rq3_importance/: importance.csv (averaged over the seeds),
+# importance_by_seed.csv and summary.md.
 # Results are never overwritten: a later run writes to rq3_importance_2/, ...
 
-# Full run (~1-2 minutes on CPU):
+# Full run (~1 minute per seed on CPU):
 # python scripts/run_importance.py
 # Quicker, a bit noisier:
 # python scripts/run_importance.py --repeats 2
+# Three training seeds (the split stays the same):
+# python scripts/run_importance.py --seeds 42 43 44
 
 import argparse
 import os
@@ -66,11 +69,11 @@ def short_name(name):
 
 
 # Fit XGBoost for one event, picking the setting with the best validation AP (same as RQ1).
-def fit_best(X, y, tr, va):
+def fit_best(X, y, tr, va, seed=SEED):
     pos_weight = (y[tr] == 0).sum() / max(1, y[tr].sum())
     best = None
     for p in param_grid("XGBoost", pos_weight):
-        m = make_model("XGBoost", p).fit(X[tr], y[tr])
+        m = make_model("XGBoost", p, seed).fit(X[tr], y[tr])
         ap = average_precision_score(y[va], m.predict_proba(X[va])[:, 1])
         if best is None or ap > best[0]:
             best = (ap, m)
@@ -92,6 +95,8 @@ def ap_drop(model, X_te, y_te, cols, base_ap, repeats, rng):
 def main():
     ap = argparse.ArgumentParser(description="RQ3: permutation importance of the coded fields")
     ap.add_argument("--repeats", type=int, default=5, help="how many times to shuffle each field")
+    ap.add_argument("--seeds", nargs="+", type=int, default=[SEED],
+                    help="Training seeds, e.g. --seeds 42 43 44. The split always uses seed 42; results are averaged over the seeds.")
     ap.add_argument("--experiment", default="rq3_importance",
                     help="Results go to results/<name>/, or a new numbered folder if that one has results.")
     a = ap.parse_args()
@@ -118,23 +123,28 @@ def main():
         "field": {n: [i] for i, n in enumerate(names)},
     }
 
+    # One XGBoost model per event and seed; shuffle every group, subgroup and field.
     rows = []
-    for label in Y.columns:
-        start = time.time()
-        rng = np.random.RandomState(SEED)
-        y = Y[label].values
-        model = fit_best(X, y, tr, va)
-        X_te, y_te = X[te], y[te]
-        base_ap = average_precision_score(y_te, model.predict_proba(X_te)[:, 1])
+    for seed in a.seeds:
+        for label in Y.columns:
+            start = time.time()
+            rng = np.random.RandomState(seed)
+            y = Y[label].values
+            model = fit_best(X, y, tr, va, seed)
+            X_te, y_te = X[te], y[te]
+            base_ap = average_precision_score(y_te, model.predict_proba(X_te)[:, 1])
 
-        for level, items in levels.items():
-            for name, cols in items.items():
-                mean, std = ap_drop(model, X_te, y_te, cols, base_ap, a.repeats, rng)
-                rows.append(dict(level=level, label=label, name=name, group=group[names[cols[0]]],
-                                 n_features=len(cols), base_ap=base_ap, ap_drop=mean, ap_drop_sd=std))
-        print(f"{label:20s} test AP {base_ap:.3f}   ({time.time() - start:.0f}s)")
+            for level, items in levels.items():
+                for name, cols in items.items():
+                    mean, std = ap_drop(model, X_te, y_te, cols, base_ap, a.repeats, rng)
+                    rows.append(dict(seed=seed, level=level, label=label, name=name, group=group[names[cols[0]]],
+                                     n_features=len(cols), base_ap=base_ap, ap_drop=mean, ap_drop_sd=std))
+            print(f"seed {seed}  {label:20s} test AP {base_ap:.3f}   ({time.time() - start:.0f}s)")
 
-    r = pd.DataFrame(rows)
+    # Average over the seeds.
+    by_seed = pd.DataFrame(rows)
+    r = (by_seed.groupby(["level", "label", "name", "group", "n_features"], as_index=False, sort=False)
+         [["base_ap", "ap_drop", "ap_drop_sd"]].mean())
 
     # Average over the six events, for one overall ranking.
     avg = (r.groupby(["level", "name", "group", "n_features"], as_index=False, sort=False)
@@ -143,7 +153,8 @@ def main():
 
     out = new_results_dir(a.experiment, RESULTS_DIR)
     r.to_csv(out / "importance.csv", index=False)
-    (out / "summary.md").write_text(summary(r, a.repeats, list(Y.columns)), encoding="utf-8")
+    by_seed.to_csv(out / "importance_by_seed.csv", index=False)
+    (out / "summary.md").write_text(summary(r, a.repeats, list(Y.columns), a.seeds), encoding="utf-8")
 
     show = r[r.label == "Average"]
     print("\nAP drop by group (average over the six events):")
@@ -157,7 +168,7 @@ def main():
 
 
 # The short summary.md that git keeps.
-def summary(r, repeats, events):
+def summary(r, repeats, events, seeds):
     avg = r[r.label == "Average"]
 
     def table(level, n):
@@ -186,6 +197,7 @@ def summary(r, repeats, events):
         "# rq3_importance: which coded fields matter most",
         "",
         "- XGBoost on the 249 coded fields, tuned per event on validation (same as RQ1).",
+        f"- Seeds {', '.join(map(str, seeds))}; numbers are the average over the seeds. The split always uses seed 42.",
         f"- Each field, question (subgroup) or group is shuffled {repeats} times in the test set; "
         "the table shows how much test AP drops on average. Bigger = more important.",
         "- Groups are shuffled as a whole, so a group's drop can be larger than the sum of its fields "
