@@ -11,7 +11,7 @@ own narratives. A report can have several events, so every model makes six yes/n
 | --- | --- |
 | **RQ1:** how well do the coded fields alone classify the six events? | `scripts/run_baselines.py`, `train.py` (FT-Transformer) |
 | **RQ2:** does adding report text help? | `scripts/run_text.py` (TF-IDF), `notebooks/text_transformer.ipynb` (BERT), `notebooks/fusion*.ipynb` |
-| **RQ3:** which coded fields matter most? | in progress |
+| **RQ3:** which coded fields matter most? | `scripts/run_importance.py` (permutation importance) |
  
 ## Setup
  
@@ -62,6 +62,7 @@ It writes `datasets/processed/A/A_{training,validation,test}.csv`: 249 features 
  
 The test set has 1,540 reports. Differences of about 0.01–0.02 between models are within noise.
  
+
 ## RQ1: coded fields only
  
 ```powershell
@@ -91,6 +92,7 @@ probabilities are averaged. Results go to `results/tabular_only/`; checkpoints t
 All models score about the same, so the limit is the information in the coded fields, not the
 model. Station Operations is easy (F1 ≈ 0.89); temporary speed restrictions are hardest (≈ 0.53).
  
+
 ## RQ2: does report text help?
  
 ### TF-IDF with the RQ1 models
@@ -147,6 +149,41 @@ changes the scores by less than the noise.
 `scripts/compare_encoders.py` compares frozen `bert-base-uncased`, `distilbert-base-uncased` and
 `roberta-base` (mean token vectors + logistic regression, validation AP only) to choose the text
 encoder. Results go to `results/encoder_comparison/`.
+
+
+## RQ3: which coded fields matter most?
+
+```powershell
+python scripts/run_importance.py               # about 1–2 minutes on CPU
+python scripts/run_importance.py --repeats 2   # quicker, a bit noisier
+```
+
+`scripts/run_importance.py` uses XGBoost (best mean AP in RQ1) with the same features, split,
+scaling and tuning as `run_baselines.py`. For each event it shuffles one field, one question
+(e.g. all "Location" checkboxes), or one whole group in the test set, 5 times, and measures how much
+test AP drops. A bigger drop means the model relies on it more. Results go to
+`results/rq3_importance/` (`summary.md` in git, `importance.csv` local).
+
+| Group | Fields | AP drop (average of the six events) |
+| --- | ---: | ---: |
+| Operations | 101 | 0.267 |
+| Human factors | 12 | 0.153 |
+| Personnel | 102 | 0.098 |
+| Environment (incl. time of day) | 34 | 0.007 |
+
+| Event | Most important field | AP drop |
+| --- | --- | ---: |
+| Station Ops | Location: Passenger Station | 0.044 |
+| Speed - MAS | Location: Passenger Station | 0.076 |
+| Emerg/Penalty Brake | RulesInEffect: Positive Train Control | 0.051 |
+| Mechanical (less) | HumanFactors: Human - Machine Interface | 0.234 |
+| Signal - OBCS | HumanFactors: Human - Machine Interface | 0.282 |
+| Speed - TSR | TrainActivity: Enroute | 0.065 |
+
+Operations fields (where the train was and what it was doing) matter most overall. The human
+factors are only 12 fields but rank second, driven by "Human - Machine Interface" for the
+mechanical and signal events. Environment and time of day barely matter. Groups are shuffled as a
+whole, so a group's drop can be bigger than the sum of its fields' drops.
  
 ## Results folders
  
@@ -159,6 +196,7 @@ results/
   text_only/, fusion_frozen/, fusion_cross_attention/   summary.md of each experiment
   seeds/<experiment>/seed_42.csv                       per-event test scores of each notebook run
   rq2_per_label.csv             TF-IDF results (run_text.py; not in git)
+  rq3_importance/               permutation importance (run_importance.py): summary.md + importance.csv
 ```
  
 Results are never overwritten: if a folder already has results, the run writes to a new numbered
@@ -179,6 +217,7 @@ notebooks/
 scripts/
   run_baselines.py      RQ1: LogReg, Random Forest, XGBoost
   run_text.py           RQ2: coded fields + TF-IDF of the report text
+  run_importance.py     RQ3: permutation importance of the coded fields
   compare_encoders.py   Frozen text encoder comparison
 utilis/
   loss.py               Binary cross-entropy for six outputs (train.py --loss focal uses focal loss)
