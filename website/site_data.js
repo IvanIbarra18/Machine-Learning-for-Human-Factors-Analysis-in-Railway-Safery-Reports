@@ -220,104 +220,104 @@ window.SITE_DATA = {
     {
      "key": "RandomForest",
      "model": "Random Forest",
-     "macro_f1": 0.615,
-     "map": 0.649,
-     "precision": 0.648,
-     "recall": 0.6,
+     "macro_f1": 0.624,
+     "map": 0.651,
+     "precision": 0.639,
+     "recall": 0.628,
      "per_category": [
       {
        "name": "Station operations",
-       "precision": 0.914,
-       "recall": 0.866,
+       "precision": 0.916,
+       "recall": 0.863,
        "f1": 0.889,
-       "ap": 0.958
+       "ap": 0.959
       },
       {
        "name": "Speed: max authorized",
-       "precision": 0.51,
-       "recall": 0.662,
-       "f1": 0.576,
-       "ap": 0.554
+       "precision": 0.495,
+       "recall": 0.731,
+       "f1": 0.59,
+       "ap": 0.552
       },
       {
        "name": "Emergency / penalty brake",
-       "precision": 0.514,
+       "precision": 0.505,
        "recall": 0.618,
-       "f1": 0.561,
-       "ap": 0.593
+       "f1": 0.556,
+       "ap": 0.594
       },
       {
        "name": "Mechanical, less severe",
-       "precision": 0.68,
-       "recall": 0.538,
-       "f1": 0.601,
-       "ap": 0.642
+       "precision": 0.651,
+       "recall": 0.569,
+       "f1": 0.607,
+       "ap": 0.641
       },
       {
        "name": "Signal: on-board control",
-       "precision": 0.711,
-       "recall": 0.5,
-       "f1": 0.587,
-       "ap": 0.631
+       "precision": 0.723,
+       "recall": 0.519,
+       "f1": 0.604,
+       "ap": 0.637
       },
       {
        "name": "Speed: temporary restriction",
-       "precision": 0.558,
-       "recall": 0.416,
-       "f1": 0.477,
-       "ap": 0.518
+       "precision": 0.542,
+       "recall": 0.469,
+       "f1": 0.502,
+       "ap": 0.521
       }
      ]
     },
     {
      "key": "XGBoost",
      "model": "XGBoost",
-     "macro_f1": 0.627,
-     "map": 0.657,
-     "precision": 0.59,
-     "recall": 0.731,
+     "macro_f1": 0.631,
+     "map": 0.655,
+     "precision": 0.598,
+     "recall": 0.715,
      "per_category": [
       {
        "name": "Station operations",
-       "precision": 0.852,
-       "recall": 0.926,
-       "f1": 0.888,
-       "ap": 0.963
+       "precision": 0.869,
+       "recall": 0.912,
+       "f1": 0.89,
+       "ap": 0.962
       },
       {
        "name": "Speed: max authorized",
-       "precision": 0.463,
-       "recall": 0.79,
-       "f1": 0.584,
-       "ap": 0.56
+       "precision": 0.474,
+       "recall": 0.78,
+       "f1": 0.59,
+       "ap": 0.553
       },
       {
        "name": "Emergency / penalty brake",
-       "precision": 0.425,
-       "recall": 0.756,
-       "f1": 0.545,
-       "ap": 0.566
+       "precision": 0.459,
+       "recall": 0.699,
+       "f1": 0.552,
+       "ap": 0.572
       },
       {
        "name": "Mechanical, less severe",
-       "precision": 0.647,
+       "precision": 0.646,
        "recall": 0.602,
-       "f1": 0.624,
-       "ap": 0.664
+       "f1": 0.623,
+       "ap": 0.66
       },
       {
        "name": "Signal: on-board control",
-       "precision": 0.783,
-       "recall": 0.5,
+       "precision": 0.742,
+       "recall": 0.519,
        "f1": 0.61,
-       "ap": 0.657
+       "ap": 0.646
       },
       {
        "name": "Speed: temporary restriction",
-       "precision": 0.371,
-       "recall": 0.809,
-       "f1": 0.509,
-       "ap": 0.531
+       "precision": 0.396,
+       "recall": 0.775,
+       "f1": 0.522,
+       "ap": 0.533
       }
      ]
     }
@@ -327,42 +327,42 @@ window.SITE_DATA = {
      "name": "Station operations",
      "LogReg": 0.879,
      "RandomForest": 0.889,
-     "XGBoost": 0.888
+     "XGBoost": 0.89
     },
     {
      "name": "Speed: max authorized",
      "LogReg": 0.594,
-     "RandomForest": 0.576,
-     "XGBoost": 0.584
+     "RandomForest": 0.59,
+     "XGBoost": 0.59
     },
     {
      "name": "Emergency / penalty brake",
      "LogReg": 0.527,
-     "RandomForest": 0.561,
-     "XGBoost": 0.545
+     "RandomForest": 0.556,
+     "XGBoost": 0.552
     },
     {
      "name": "Mechanical, less severe",
      "LogReg": 0.641,
-     "RandomForest": 0.601,
-     "XGBoost": 0.624
+     "RandomForest": 0.607,
+     "XGBoost": 0.623
     },
     {
      "name": "Signal: on-board control",
      "LogReg": 0.606,
-     "RandomForest": 0.587,
+     "RandomForest": 0.604,
      "XGBoost": 0.61
     },
     {
      "name": "Speed: temporary restriction",
      "LogReg": 0.527,
-     "RandomForest": 0.477,
-     "XGBoost": 0.509
+     "RandomForest": 0.502,
+     "XGBoost": 0.522
     }
    ],
-   "best_model": "Logistic Regression",
-   "best_f1": 0.629,
-   "best_map": 0.634,
+   "best_model": "XGBoost",
+   "best_f1": 0.631,
+   "best_map": 0.655,
    "clear_winner": false,
    "test_reports": 1540
   },
@@ -382,8 +382,8 @@ window.SITE_DATA = {
      "setting": "Structured",
      "model": "XGBoost",
      "n_test": 1540,
-     "macro_f1": 0.627,
-     "map": 0.657
+     "macro_f1": 0.631,
+     "map": 0.655
     },
     {
      "subset": "All reports",
@@ -398,8 +398,8 @@ window.SITE_DATA = {
      "setting": "Structured + Narrative",
      "model": "XGBoost",
      "n_test": 1540,
-     "macro_f1": 0.82,
-     "map": 0.885
+     "macro_f1": 0.823,
+     "map": 0.886
     },
     {
      "subset": "All reports",
@@ -414,7 +414,7 @@ window.SITE_DATA = {
      "setting": "Structured + Synopsis",
      "model": "XGBoost",
      "n_test": 1540,
-     "macro_f1": 0.838,
+     "macro_f1": 0.833,
      "map": 0.891
     },
     {
@@ -430,8 +430,8 @@ window.SITE_DATA = {
      "setting": "Structured",
      "model": "XGBoost",
      "n_test": 732,
-     "macro_f1": 0.601,
-     "map": 0.626
+     "macro_f1": 0.604,
+     "map": 0.628
     },
     {
      "subset": "Callback subset",
@@ -446,8 +446,8 @@ window.SITE_DATA = {
      "setting": "Structured + Narrative",
      "model": "XGBoost",
      "n_test": 732,
-     "macro_f1": 0.816,
-     "map": 0.865
+     "macro_f1": 0.815,
+     "map": 0.866
     },
     {
      "subset": "Callback subset",
@@ -463,109 +463,109 @@ window.SITE_DATA = {
      "model": "XGBoost",
      "n_test": 732,
      "macro_f1": 0.838,
-     "map": 0.895
+     "map": 0.896
     }
    ],
    "per_category": [
     {
      "name": "Station operations",
-     "structured": 0.888,
-     "narrative": 0.934,
-     "fusion": 0.94
+     "structured": 0.89,
+     "narrative": 0.937,
+     "fusion": 0.939
     },
     {
      "name": "Speed: max authorized",
-     "structured": 0.584,
-     "narrative": 0.785,
-     "fusion": 0.81
+     "structured": 0.59,
+     "narrative": 0.79,
+     "fusion": 0.802
     },
     {
      "name": "Emergency / penalty brake",
-     "structured": 0.545,
-     "narrative": 0.879,
-     "fusion": 0.888
+     "structured": 0.552,
+     "narrative": 0.88,
+     "fusion": 0.89
     },
     {
      "name": "Mechanical, less severe",
-     "structured": 0.624,
-     "narrative": 0.697,
-     "fusion": 0.738
+     "structured": 0.623,
+     "narrative": 0.699,
+     "fusion": 0.726
     },
     {
      "name": "Signal: on-board control",
      "structured": 0.61,
-     "narrative": 0.761,
-     "fusion": 0.767
+     "narrative": 0.769,
+     "fusion": 0.778
     },
     {
      "name": "Speed: temporary restriction",
-     "structured": 0.509,
-     "narrative": 0.86,
-     "fusion": 0.873
+     "structured": 0.522,
+     "narrative": 0.862,
+     "fusion": 0.872
     }
    ],
    "macro_structured": 0.63,
    "macro_narrative": 0.82,
-   "macro_fusion": 0.836
+   "macro_fusion": 0.835
   },
   "rq3": {
    "groups": [
     {
      "name": "Operations",
      "fields": 101,
-     "ap_drop": 0.267
+     "ap_drop": 0.273
     },
     {
      "name": "Human factors",
      "fields": 12,
-     "ap_drop": 0.153
+     "ap_drop": 0.15
     },
     {
      "name": "Personnel",
      "fields": 102,
-     "ap_drop": 0.098
+     "ap_drop": 0.095
     },
     {
      "name": "Environment",
      "fields": 34,
-     "ap_drop": 0.007
+     "ap_drop": 0.008
     }
    ],
    "top_fields": [
     {
      "name": "Human factors: human–machine interface",
      "group": "Human factors",
-     "ap_drop": 0.086
+     "ap_drop": 0.085
     },
     {
      "name": "Human factors: troubleshooting",
      "group": "Human factors",
-     "ap_drop": 0.039
+     "ap_drop": 0.04
     },
     {
      "name": "Location: passenger station",
      "group": "Operations",
-     "ap_drop": 0.037
+     "ap_drop": 0.035
     },
     {
      "name": "Location: road crossing",
      "group": "Operations",
-     "ap_drop": 0.03
+     "ap_drop": 0.031
     },
     {
      "name": "Rules in effect: positive train control",
      "group": "Operations",
-     "ap_drop": 0.021
-    },
-    {
-     "name": "Train activity: enroute",
-     "group": "Operations",
-     "ap_drop": 0.02
+     "ap_drop": 0.022
     },
     {
      "name": "Equipment: number of cars",
      "group": "Operations",
-     "ap_drop": 0.018
+     "ap_drop": 0.019
+    },
+    {
+     "name": "Train activity: enroute",
+     "group": "Operations",
+     "ap_drop": 0.019
     },
     {
      "name": "Train activity: passenger boarding / disembarking",
@@ -575,44 +575,44 @@ window.SITE_DATA = {
     {
      "name": "Equipment: control stand type",
      "group": "Operations",
-     "ap_drop": 0.011
+     "ap_drop": 0.01
     },
     {
      "name": "Location of person: station platform",
      "group": "Personnel",
-     "ap_drop": 0.008
+     "ap_drop": 0.007
     }
    ],
    "top_per_event": [
     {
      "name": "Station operations",
      "field": "Location: passenger station",
-     "ap_drop": 0.044
+     "ap_drop": 0.045
     },
     {
      "name": "Speed: max authorized",
      "field": "Location: passenger station",
-     "ap_drop": 0.076
+     "ap_drop": 0.074
     },
     {
      "name": "Emergency / penalty brake",
-     "field": "Rules in effect: positive train control",
-     "ap_drop": 0.051
+     "field": "Location: road crossing",
+     "ap_drop": 0.055
     },
     {
      "name": "Mechanical, less severe",
      "field": "Human factors: human–machine interface",
-     "ap_drop": 0.234
+     "ap_drop": 0.231
     },
     {
      "name": "Signal: on-board control",
      "field": "Human factors: human–machine interface",
-     "ap_drop": 0.282
+     "ap_drop": 0.278
     },
     {
      "name": "Speed: temporary restriction",
      "field": "Train activity: enroute",
-     "ap_drop": 0.065
+     "ap_drop": 0.054
     }
    ]
   },
@@ -620,60 +620,60 @@ window.SITE_DATA = {
    {
     "model": "FT-Transformer",
     "inputs": "Coded fields",
-    "seeds": 1,
-    "macro_f1": 0.629,
-    "map": 0.647,
+    "seeds": 3,
+    "macro_f1": 0.631,
+    "map": 0.645,
     "f1_by_event": {
-     "Station operations": 0.895,
-     "Speed: max authorized": 0.599,
-     "Emergency / penalty brake": 0.546,
-     "Mechanical, less severe": 0.619,
-     "Signal: on-board control": 0.596,
-     "Speed: temporary restriction": 0.52
+     "Station operations": 0.891,
+     "Speed: max authorized": 0.601,
+     "Emergency / penalty brake": 0.539,
+     "Mechanical, less severe": 0.612,
+     "Signal: on-board control": 0.611,
+     "Speed: temporary restriction": 0.532
     }
    },
    {
     "model": "BERT",
     "inputs": "Narrative",
-    "seeds": 1,
-    "macro_f1": 0.836,
-    "map": 0.892,
+    "seeds": 3,
+    "macro_f1": 0.832,
+    "map": 0.888,
     "f1_by_event": {
-     "Station operations": 0.941,
-     "Speed: max authorized": 0.817,
-     "Emergency / penalty brake": 0.884,
-     "Mechanical, less severe": 0.712,
-     "Signal: on-board control": 0.785,
-     "Speed: temporary restriction": 0.877
+     "Station operations": 0.943,
+     "Speed: max authorized": 0.811,
+     "Emergency / penalty brake": 0.887,
+     "Mechanical, less severe": 0.704,
+     "Signal: on-board control": 0.775,
+     "Speed: temporary restriction": 0.87
     }
    },
    {
     "model": "FT-Transformer + BERT",
     "inputs": "Coded fields + narrative",
-    "seeds": 1,
-    "macro_f1": 0.836,
-    "map": 0.894,
+    "seeds": 3,
+    "macro_f1": 0.835,
+    "map": 0.89,
     "f1_by_event": {
-     "Station operations": 0.94,
-     "Speed: max authorized": 0.81,
-     "Emergency / penalty brake": 0.888,
-     "Mechanical, less severe": 0.738,
-     "Signal: on-board control": 0.767,
-     "Speed: temporary restriction": 0.873
+     "Station operations": 0.939,
+     "Speed: max authorized": 0.802,
+     "Emergency / penalty brake": 0.89,
+     "Mechanical, less severe": 0.726,
+     "Signal: on-board control": 0.778,
+     "Speed: temporary restriction": 0.872
     }
    },
    {
     "model": "FT-Transformer + BERT (cross-attention)",
     "inputs": "Coded fields + narrative",
-    "seeds": 1,
+    "seeds": 3,
     "macro_f1": 0.837,
-    "map": 0.89,
+    "map": 0.885,
     "f1_by_event": {
-     "Station operations": 0.94,
-     "Speed: max authorized": 0.818,
-     "Emergency / penalty brake": 0.877,
-     "Mechanical, less severe": 0.739,
-     "Signal: on-board control": 0.779,
+     "Station operations": 0.941,
+     "Speed: max authorized": 0.804,
+     "Emergency / penalty brake": 0.878,
+     "Mechanical, less severe": 0.731,
+     "Signal: on-board control": 0.795,
      "Speed: temporary restriction": 0.87
     }
    }

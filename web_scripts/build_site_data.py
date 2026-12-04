@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 NOTEBOOK_DIR = ROOT / "src"
 SITE_DIR = ROOT / "website"
 RESULTS = ROOT / "results"
-RQ1_DIRS = RESULTS / "tabular_only"                               # RQ1: scripts/run_baselines.py (baselines*/seed_42.csv)
+RQ1_DIRS = RESULTS / "tabular_only"                               # RQ1: scripts/run_baselines.py (baselines*/seed_*.csv)
 OLD_RQ1_CSV = RESULTS / "results_per_label.csv"                   # RQ1, older run_baselines.py
 RQ2_CSV = RESULTS / "rq2_per_label.csv"                           # RQ2: scripts/run_text.py
 RQ3_CSV = RESULTS / "rq3_importance" / "importance.csv"           # RQ3: scripts/run_importance.py
@@ -191,11 +191,9 @@ def rq1_stats(r):
 def _avg(rows):
     return {"macro_f1": round(float(rows["f1"].mean()), 3), "map": round(float(rows["ap"].mean()), 3)}
 
-
 # One model's F1 for each event type, by website name.
 def _f1_by_event(rows):
     return {RESULT_LABELS.get(r.label, r.label): round(float(r.f1), 3) for r in rows.itertuples()}
-
 
 # Neural network results: the seed CSVs the four notebooks save (in git).
 # With several seeds, their scores are averaged.
@@ -213,11 +211,12 @@ def neural_stats():
 
 
 # RQ2 results (scripts/run_text.py): coded fields only vs. coded fields + report text.
+# With several seeds, each score is averaged over the seeds.
 # Returns nothing until RQ2 has been run, so the website hides that section.
 def rq2_stats(neural):
     if not RQ2_CSV.is_file():
         return None
-    r = pd.read_csv(RQ2_CSV)
+    r = _mean_over_seeds(pd.read_csv(RQ2_CSV), ["subset", "setting", "model", "label"])
 
     # Average scores for each setting and model, on all reports and on the callback subset.
     table = [{"subset": subset, "setting": setting, "model": MODEL_NAMES.get(model, model),
@@ -259,7 +258,6 @@ def rq3_stats():
             "top_per_event": _order([{"name": RESULT_LABELS.get(t.label, t.label), "field": nice_field(t.name),
                                       "ap_drop": round(float(t.ap_drop), 3)} for t in top.itertuples()])}
 
-
 # A readable name for a coded field, e.g.
 # "Train / Equipment Location / Passenger Station" -> "Location: passenger station"
 # "Person HumanFactors / Human - Machine Interface" -> "Human factors: human–machine interface"
@@ -274,22 +272,28 @@ def nice_field(name):
     return f"{question}: {answer}" if answer else question
 
 
-# The newest RQ1 results that have all three models.
-# run_baselines.py never overwrites, so a new run goes to baselines_2/, baselines_3/, ...
-def rq1_results_file():
-    runs = sorted(RQ1_DIRS.glob("baselines*/seed_*.csv"), key=lambda f: f.stat().st_mtime, reverse=True)
-    for f in runs:
-        if set(MODEL_NAMES) <= set(pd.read_csv(f, usecols=["model"])["model"]):
-            return f
-    return OLD_RQ1_CSV
+# Average the seeds: one row per (setting, model, event), scores averaged over the seeds.
+def _mean_over_seeds(r, keys):
+    scores = ["precision", "recall", "f1", "ap"]
+    return r.groupby(keys, as_index=False, sort=False).agg({**{c: "mean" for c in scores}, "n_test": "first"})
 
+# The newest RQ1 results that have all three models: every seed_*.csv in that folder, averaged.
+# run_baselines.py never overwrites, so a new run goes to baselines_2/, baselines_3/, ...
+def rq1_results():
+    folders = sorted({f.parent for f in RQ1_DIRS.glob("baselines*/seed_*.csv")},
+                     key=lambda d: max(f.stat().st_mtime for f in d.glob("seed_*.csv")), reverse=True)
+    for d in folders:
+        r = pd.concat([pd.read_csv(f) for f in sorted(d.glob("seed_*.csv"))], ignore_index=True)
+        if set(MODEL_NAMES) <= set(r["model"]):
+            return _mean_over_seeds(r, ["setting", "model", "label"])
+    return pd.read_csv(OLD_RQ1_CSV) if OLD_RQ1_CSV.is_file() else None
 
 # Read every model result that exists. Each part is None until its script has been run,
 # and the website hides the parts that are missing.
 def result_stats():
-    rq1_file = rq1_results_file()
+    rq1 = rq1_results()
     neural = neural_stats()
-    out = {"rq1": rq1_stats(pd.read_csv(rq1_file)) if rq1_file.is_file() else None,
+    out = {"rq1": rq1_stats(rq1) if rq1 is not None else None,
            "rq2": rq2_stats(neural), "rq3": rq3_stats(), "neural": neural}
     return out if any(out.values()) else None
 
