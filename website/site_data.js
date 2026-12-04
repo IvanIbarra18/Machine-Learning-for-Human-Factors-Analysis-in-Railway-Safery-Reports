@@ -716,42 +716,39 @@ window.SITE_DATA = {
    {
     "title": "RQ1: Model comparison on coded fields",
     "detail": "Logistic Regression, Random Forest and XGBoost trained and scored on all six event types."
+   },
+   {
+    "title": "Neural networks on all six event types",
+    "detail": "An FT-Transformer for the coded fields and BERT for the reporter narratives, each predicting all six event types at once."
+   },
+   {
+    "title": "RQ2: Does report text help?",
+    "detail": "Narrative, synopsis and follow-up interviews added with TF-IDF, and the FT-Transformer and BERT joined into one model."
+   },
+   {
+    "title": "RQ3: Which factors matter most",
+    "detail": "Permutation importance of every coded field and group of fields."
    }
   ],
   "next": [
    {
-    "title": "RQ2: Does report text help?",
-    "detail": "Add the narrative, synopsis and follow-up interviews using TF-IDF and a BERT transformer, and compare with coded fields alone.",
+    "title": "Final paper",
+    "detail": "Write up the results of all three research questions.",
     "current": true
-   },
-   {
-    "title": "RQ3: Which factors matter most",
-    "detail": "Measure how much each field and group of fields contributes."
-   },
-   {
-    "title": "Neural network on all six event types",
-    "detail": "Extend our neural network from one event type to six."
-   },
-   {
-    "title": "Final paper and presentation"
    }
   ],
-  "neural_network": {
-   "score": 0.92,
-   "description": "Our neural network’s validation score on its first run, predicting Station Operations only."
-  },
   "research_questions": [
    {
     "question": "To what extent can structured human-factor, environmental, personnel, and operational features classify the six recorded event categories?",
-    "status": "Done. {rq1_summary}"
+    "status": "Done. {rq1_summary} Our FT-Transformer scores about the same."
    },
    {
     "question": "Does adding report summaries, narratives, or callbacks improve event-category classification compared with structured features alone?",
-    "status": "In progress."
+    "status": "Done. Adding the reporter’s narrative raises average F1 from {macro_structured} to {macro_narrative} (TF-IDF), and to {macro_fusion} with FT-Transformer + BERT."
    },
    {
     "question": "Which structured features are most informative for classifying the six recorded event categories?",
-    "status": "Not started."
+    "status": "Done. As a group, {rq3_top_group} fields matter most; the single most important field is {rq3_top_field}."
    }
   ]
  }

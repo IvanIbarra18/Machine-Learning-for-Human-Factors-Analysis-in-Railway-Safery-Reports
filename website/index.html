@@ -381,8 +381,8 @@
     const row = (st, m) => all.find(r => r.setting === st && r.model === m);
     const fusion = rq2.macro_fusion != null;
     html += `<h3 class="sub-h">RQ2: adding the report text</h3>` +
-      `<p class="prose">Adding the reporter’s own narrative raises ${esc(rq2.model)}’s average F1 from ${rq2.macro_structured.toFixed(2)} ` +
-      `to ${rq2.macro_narrative.toFixed(2)} (TF-IDF word features)` +
+      `<p class="prose">Adding the reporter’s own narrative raises average F1 from ${rq2.macro_structured.toFixed(2)} ` +
+      `to ${rq2.macro_narrative.toFixed(2)} with ${esc(rq2.model)} (TF-IDF word features)` +
       (fusion ? `, and to ${rq2.macro_fusion.toFixed(2)} with our deep-learning model, which joins an FT-Transformer for the coded fields with BERT for the narrative` : "") +
       `. The biggest gains are on the events that the coded fields describe worst.</p>` +
       `<div class="chart"><p class="ct">F1 score by event type</p>` +
