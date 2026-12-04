@@ -3,18 +3,20 @@ numpy
 pandas
 python-dotenv
 scikit-learn
-scipy
 
 # Baseline models (scripts/run_baselines.py)
 xgboost
 
 # Neural network (train.py, eval.py)
 torch
+rtdl_revisiting_models
+pytorch-focalloss
+joblib
 tqdm
+
+# Text encoders (scripts/compare_encoders.py)
+transformers
 
 # Notebooks
 matplotlib
-seaborn
-gdown
-nbformat
 ipykernel
