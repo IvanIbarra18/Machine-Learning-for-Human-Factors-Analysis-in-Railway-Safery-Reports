@@ -132,6 +132,7 @@
   th, td { padding: 7px 10px; border-bottom: 1px solid var(--rule); text-align: right; }
   th:first-child { text-align: left; font-weight: 500; }
   thead th { color: var(--muted); font-weight: 600; border-bottom: 2px solid var(--ink); }
+  tr.hl th, tr.hl td { font-weight: 700; }
 
   .callout { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; margin-top: 26px; }
   .callout div { background: var(--panel); border-radius: 6px; padding: 16px 18px; }
@@ -171,7 +172,6 @@
   <a href="#data">Data</a><a href="#targets">Targets</a><a href="#people">Human factors</a><a href="#results">Results</a>
   <a href="#progress">Progress</a><a href="#questions">Research questions</a>
   <a id="slides-link" class="nav-slides" hidden download>Download slides</a>
-</div></nav>
 </div></nav>
 
 <header class="wrap">
@@ -309,8 +309,7 @@
   $("hf-bars").innerHTML = bars(hf, r => pct(r.reports, d.reports), share);
 
   // results
-  const nn = P.neural_network;
-  const rq1 = R && R.rq1, rq2 = R && R.rq2;
+  const rq1 = R && R.rq1, rq2 = R && R.rq2, rq3 = R && R.rq3, neural = R && R.neural;
   const lo = 0.4, hi = 1.0, x = v => (v - lo) / (hi - lo) * 100, ticks = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
   const axis = `<div class="ticks"><div></div><div>${ticks.map(t => `<span style="left:${x(t)}%">${t.toFixed(1)}</span>`).join("")}</div><div></div></div>`;
   // one row of a dot plot: points = [{v, cls, tip}]; link = draw a line between min and max
@@ -363,22 +362,83 @@
         `</tbody><tfoot><tr><th>Average of the six</th><td>${m.precision.toFixed(2)}</td><td>${m.recall.toFixed(2)}</td><td>${m.macro_f1.toFixed(2)}</td><td>${m.map.toFixed(2)}</td></tr></tfoot></table></div></div>`).join("")
   }
 
+  // horizontal bars for a list of {name, v}; fmt formats the number at the end of the bar
+  const valueBars = (rows, fmt) => {
+    const mx = Math.max(...rows.map(r => r.v), 1e-9);
+    return rows.map(r => {
+      const w = Math.max(r.v, 0) / mx * 78, t = `${r.name}: ${fmt(r.v)}`;
+      return `<div class="hb"><span class="lbl">${esc(r.name)}</span><span class="trk" title="${esc(t)}" role="img" aria-label="${esc(t)}">` +
+        `<i style="width:${w}%"></i><b style="left:${w}%">${fmt(r.v)}</b></span></div>`;
+    }).join("");
+  };
+  // a table of models: one row each, with average F1 and mean AP
+  const modelTable = rows => `<div class="tbl-wrap"><table><thead><tr><th>Model</th><th style="text-align:left">Inputs</th><th>Average F1</th><th>Mean AP</th></tr></thead><tbody>` +
+    rows.map(r => `<tr${r.bold ? ' class="hl"' : ""}><th>${esc(r.model)}</th><td style="text-align:left">${esc(r.inputs)}</td>` +
+      `<td>${r.macro_f1.toFixed(2)}</td><td>${r.map.toFixed(2)}</td></tr>`).join("") + `</tbody></table></div>`;
+
   if (rq2) {
-    html += `<h3 class="sub-h">RQ2: adding the reporter’s narrative</h3>` +
-      `<p class="prose">${esc(rq2.model)} with coded fields only vs. coded fields plus the reporter’s narrative. Average F1 goes from ${rq2.macro_structured.toFixed(2)} to ${rq2.macro_narrative.toFixed(2)}.</p>` +
-      `<div class="chart"><div class="legend"><span style="--c:var(--s1)">Coded fields only</span><span style="--c:var(--s2)">Coded fields + reporter narrative</span></div>` +
-      rq2.per_category.map(c => dotRow(c.name, [
-        { v: c.structured, cls: "a", tip: `${c.name}, coded fields only: F1 ${c.structured.toFixed(2)}` },
-        { v: c.narrative, cls: "b", tip: `${c.name}, + reporter narrative: F1 ${c.narrative.toFixed(2)}` }],
-        `${c.narrative >= c.structured ? "+" : ""}${(c.narrative - c.structured).toFixed(2)}`, true)).join("") + axis + `</div>`;
+    const all = rq2.table.filter(r => r.subset === "All reports"), cb = rq2.table.filter(r => r.subset === "Callback subset");
+    const row = (st, m) => all.find(r => r.setting === st && r.model === m);
+    const fusion = rq2.macro_fusion != null;
+    html += `<h3 class="sub-h">RQ2: adding the report text</h3>` +
+      `<p class="prose">Adding the reporter’s own narrative raises ${esc(rq2.model)}’s average F1 from ${rq2.macro_structured.toFixed(2)} ` +
+      `to ${rq2.macro_narrative.toFixed(2)} (TF-IDF word features)` +
+      (fusion ? `, and to ${rq2.macro_fusion.toFixed(2)} with our deep-learning model, which joins an FT-Transformer for the coded fields with BERT for the narrative` : "") +
+      `. The biggest gains are on the events that the coded fields describe worst.</p>` +
+      `<div class="chart"><p class="ct">F1 score by event type</p>` +
+      `<div class="legend"><span style="--c:var(--s1)">${esc(rq2.model)}, coded fields only</span>` +
+      `<span style="--c:var(--s2)">${esc(rq2.model)}, + narrative (TF-IDF)</span>` +
+      (fusion ? `<span style="--c:var(--s3)">FT-Transformer + BERT</span>` : "") + `</div>` +
+      rq2.per_category.map(c => {
+        const pts = [{ v: c.structured, cls: "a", tip: `${c.name}, coded fields only: F1 ${c.structured.toFixed(2)}` },
+                     { v: c.narrative, cls: "b", tip: `${c.name}, + narrative: F1 ${c.narrative.toFixed(2)}` }];
+        if (c.fusion != null) pts.push({ v: c.fusion, cls: "c", tip: `${c.name}, FT-Transformer + BERT: F1 ${c.fusion.toFixed(2)}` });
+        const gain = Math.max(...pts.map(p => p.v)) - c.structured;
+        return dotRow(c.name, pts, `+${gain.toFixed(2)}`, true);
+      }).join("") + axis +
+      `<p class="note" style="margin-top:10px">The number at the right is how much the best model with text improves F1 over coded fields only.</p></div>`;
+
+    // every model side by side
+    const models = [
+      ...(rq1 ? rq1.models.map(m => ({ model: m.model, inputs: "Coded fields", macro_f1: m.macro_f1, map: m.map })) : []),
+      ...(neural || []).filter(m => m.inputs === "Coded fields"),
+      ...["Logistic Regression", "XGBoost"].map(m => row("Structured + Narrative", m)).filter(Boolean)
+        .map(r => ({ model: `${r.model} + TF-IDF`, inputs: "Coded fields + narrative", macro_f1: r.macro_f1, map: r.map })),
+      ...(neural || []).filter(m => m.inputs !== "Coded fields").map(m => ({ ...m, bold: m.model === "FT-Transformer + BERT" })),
+    ];
+    const syn = row("Structured + Synopsis", "XGBoost");
+    html += `<div class="chart"><p class="ct">All models</p><p class="cs">Test set, ${n(all[0].n_test)} reports</p>${modelTable(models)}` +
+      (syn ? `<p class="note" style="margin-top:10px">With the analyst’s synopsis instead of the narrative, ${esc(syn.model)} reaches ${syn.macro_f1.toFixed(2)}. ` +
+             `We treat that as an upper bound, because analysts write the synopsis after reviewing the report and it often names the event.</p>` : "") + `</div>`;
+
+    if (cb.length) {
+      const c = (st, m) => cb.find(r => r.setting === st && r.model === m);
+      const settings = [...new Set(cb.map(r => r.setting))], ms = [...new Set(cb.map(r => r.model))];
+      html += `<div class="chart"><p class="ct">Follow-up interviews (callbacks)</p>` +
+        `<p class="cs">Reports with a real narrative and a callback; test set, ${n(cb[0].n_test)} reports. Average F1.</p>` +
+        `<div class="tbl-wrap"><table><thead><tr><th>Inputs</th>${ms.map(m => `<th>${esc(m)}</th>`).join("")}</tr></thead><tbody>` +
+        settings.map(st => `<tr><th>${esc(st.replace("Structured", "Coded fields").toLowerCase().replace(/^c/, "C"))}</th>` +
+          ms.map(m => `<td>${c(st, m) ? c(st, m).macro_f1.toFixed(2) : "–"}</td>`).join("") + `</tr>`).join("") +
+        `</tbody></table></div></div>`;
+    }
   }
 
-  if (nn && nn.score != null) {
-    html += `<div class="callout"><div><b>${Number(nn.score).toFixed(2)}</b><p>${esc(nn.description)}</p></div></div>` +
-      `<p class="note" style="margin-top:10px">The neural-network score averages the yes and no classes, so it is not directly comparable with the F1 values above.</p>`;
+  if (rq3) {
+    html += `<h3 class="sub-h">RQ3: which coded fields matter most</h3>` +
+      `<p class="prose">We shuffle a field, or a whole group of fields, in the test set and measure how much XGBoost’s average precision (AP) drops. ` +
+      `A bigger drop means the model relies on it more. ${esc(rq3.groups[0].name)} fields matter most; ` +
+      `${esc(rq3.groups[rq3.groups.length - 1].name.toLowerCase())} fields barely matter.</p>` +
+      `<div class="two"><div class="chart"><p class="ct">AP drop by group</p><p class="cs">Average of the six event types</p>` +
+      valueBars(rq3.groups.map(g => ({ name: `${g.name} (${g.fields} fields)`, v: g.ap_drop })), v => v.toFixed(3)) + `</div>` +
+      `<div class="chart"><p class="ct">Top 10 single fields</p><p class="cs">Average of the six event types</p>` +
+      valueBars(rq3.top_fields.map(f => ({ name: f.name, v: f.ap_drop })), v => v.toFixed(3)) + `</div></div>` +
+      `<div class="chart"><p class="ct">Most important field for each event type</p>` +
+      `<div class="tbl-wrap"><table><thead><tr><th>Event type</th><th style="text-align:left">Field</th><th>AP drop</th></tr></thead><tbody>` +
+      rq3.top_per_event.map(t => `<tr><th>${esc(t.name)}</th><td style="text-align:left">${esc(t.field)}</td><td>${t.ap_drop.toFixed(3)}</td></tr>`).join("") +
+      `</tbody></table></div></div>`;
   }
+
   if (!html) html = `<p class="prose">Model results will appear here once the first runs are complete.</p>`;
-  if (rq1 || rq2) html += `<p class="note" style="margin-top:16px">Preliminary: model settings are not yet fully tuned.</p>`;
   $("results-body").innerHTML = html;
 
   // Model tabs: click a tab (or use the arrow keys) to show that model's table.
@@ -408,7 +468,9 @@
     : (() => { const f = rq1.models.map(m => m.macro_f1), a = Math.min(...f).toFixed(2), b = Math.max(...f).toFixed(2);
                return `All three models perform about the same (average F1 ${a === b ? a : a + "–" + b}).`; })());
   const tokens = Object.assign({}, rq1 && { rq1_summary: rq1Summary, rq1_best_model: rq1.best_model, rq1_best_f1: rq1.best_f1.toFixed(2), rq1_best_map: rq1.best_map.toFixed(2) },
-    rq2 && { macro_structured: rq2.macro_structured.toFixed(2), macro_narrative: rq2.macro_narrative.toFixed(2) });
+    rq2 && { macro_structured: rq2.macro_structured.toFixed(2), macro_narrative: rq2.macro_narrative.toFixed(2),
+             macro_fusion: rq2.macro_fusion != null ? rq2.macro_fusion.toFixed(2) : null },
+    rq3 && { rq3_top_group: rq3.groups[0].name, rq3_top_field: rq3.top_fields[0].name });
   const fill = s => s.replace(/\{(\w+)\}/g, (_, k) => tokens[k] != null ? tokens[k] : "–");
   $("rqs").innerHTML = P.research_questions.map((q, i) =>
     `<li><b>RQ${i + 1}</b><div>${esc(q.question)}<span class="state">${esc(fill(q.status))}</span></div></li>`).join("");
