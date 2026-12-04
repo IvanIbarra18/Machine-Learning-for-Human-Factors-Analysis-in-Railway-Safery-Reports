@@ -142,6 +142,15 @@ python scripts/run_rq2_text.py --models LogReg  # quick test, under a minute
 
 Results are saved to `results/rq2_per_label.csv` with the same columns as RQ1, plus `subset`.
 
+| Inputs | LogReg F1 / AP | XGBoost F1 / AP |
+| Structured (RQ1) | 0.629 / 0.634 | 0.627 / 0.657 |
+| Structured + Narrative | 0.798 / 0.862 | 0.820 / 0.885 |
+| Structured + Synopsis (upper bound) | 0.831 / 0.886 | 0.838 / 0.891 |
+| Callback subset: Structured + Narrative | 0.763 / 0.829 | 0.816 / 0.865 |
+| Callback subset: + Callback | 0.812 / 0.859 | 0.838 / 0.895 |
+
+Adding the reporter's narrative raises average F1 from 0.63 to 0.82 (XGBoost).
+
 ## Repository layout
 
 ```text
